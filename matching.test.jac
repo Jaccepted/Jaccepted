@@ -397,3 +397,17 @@ test "a sparse profile no longer gets an alphabetical list" {
     assert [item.name for item in top] != sorted([item.name for item in top]);
     assert all(item.evidence <= 1 for item in top), "colleges with real score data come first";
 }
+
+test "a search does not pick a new shortlist" {
+    shortlisted = [item.unitid for item in all_matches(match_profile(strong_profile())) if item.shortlist];
+    searched = match_profile(strong_profile(), "MI");
+    for item in all_matches(searched) {
+        assert item.shortlist == (item.unitid in shortlisted);
+    }
+}
+
+test "a distance limit of 0 does not crash matching" {
+    profile = strong_profile();
+    profile.distance = "0";
+    match_profile(profile);
+}
