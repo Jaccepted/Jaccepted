@@ -261,7 +261,10 @@ def:pub AdvisorChat(compact: bool = False, autostart: bool = False, onSavedCount
     }
 
     """Ask through the streaming endpoint, showing each real step as it arrives.
-    Returns None if streaming isn't available, so the caller can fall back."""
+    Returns None only if streaming isn't available, so the caller can fall back.
+    Once the server has accepted the request it has already run (and counted) it,
+    so a stream that breaks off returns an error result instead of None: falling
+    back then would run the model a second time and use up another daily request."""
     async def ask_live(question: str, profile: Profile) -> any {
         resp = await fetch("/function/ask_advisor_live", {
             "method": "POST",
@@ -278,29 +281,41 @@ def:pub AdvisorChat(compact: bool = False, autostart: bool = False, onSavedCount
         shown: list[str] = [];
         final: any = None;
         reading = True;
-        while reading {
-            part = await reader.read();
-            if part.done {
-                reading = False;
-                continue;
-            }
-            buf = buf + decoder.decode(part.value, {"stream": True});
-            frames = buf.split(nl + nl);
-            buf = frames.pop();
-            for frame in frames {
-                for line in frame.split(nl) {
-                    if line.startswith("data: ") and not frame.startswith("event:") {
-                        payload: any = JSON.parse(line[6:]);
-                        if payload and payload["step"] {
-                            shown = shown + [payload["step"] as str];
-                            live_steps = shown;
-                            scroll_down();
-                        } elif payload and payload["result"] {
-                            final = payload["result"];
+        try {
+            while reading {
+                part = await reader.read();
+                if part.done {
+                    reading = False;
+                    continue;
+                }
+                buf = buf + decoder.decode(part.value, {"stream": True});
+                frames = buf.split(nl + nl);
+                buf = frames.pop();
+                for frame in frames {
+                    for line in frame.split(nl) {
+                        if line.startswith("data: ") and not frame.startswith("event:") {
+                            payload: any = None;
+                            try {
+                                payload = JSON.parse(line[6:]);
+                            } except Exception {
+                                payload = None;
+                            }
+                            if payload and payload["step"] {
+                                shown = shown + [payload["step"] as str];
+                                live_steps = shown;
+                                scroll_down();
+                            } elif payload and payload["result"] {
+                                final = payload["result"];
+                            }
                         }
                     }
                 }
             }
+        } except Exception {
+            final = None;
+        }
+        if not final {
+            return {"ok": False, "message": "The connection to the advisor dropped before it finished. Send your message again.", "picks": [], "steps": [], "follow_ups": [], "weights": {}, "reach": 0, "target": 0, "likely": 0};
         }
         return final;
     }
@@ -338,6 +353,7 @@ def:pub AdvisorChat(compact: bool = False, autostart: bool = False, onSavedCount
             missing = True;
             return;
         }
+        missing = False;
         draft = "";
         thinking = True;
         live_steps = [];

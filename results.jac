@@ -45,6 +45,11 @@ import from .theme {
     bucket_look
 }
 
+# Which match request is the newest. Searching or re-sorting while an earlier
+# request is still running must not let the older, slower answer win.
+# Kept outside the component so a late response sees the current value.
+glob MATCH_RUN: dict[str, int] = {"current": 0};
+
 def:pub dollars(amount: int) -> str {
     digits = str(amount);
     grouped = "";
@@ -147,15 +152,24 @@ def:pub ResultsView -> JsxElement {
         return [item for item in items if item.unitid not in dismissed];
     }
 
-    async def run_match -> None {
+    async def run_match(query_now: str, sort_now: str) -> None {
         if profile_data is None {
             return;
         }
+        MATCH_RUN["current"] = MATCH_RUN["current"] + 1;
+        mine = MATCH_RUN["current"];
         busy = True;
         try {
-            result = await match_colleges(profile_data, applied_query, sort_mode);
+            found = await match_colleges(profile_data, query_now, sort_now);
+            if MATCH_RUN["current"] != mine {
+                return;
+            }
+            result = found;
             status = "ready";
         } except Exception as err {
+            if MATCH_RUN["current"] != mine {
+                return;
+            }
             message = str(err);
             status = "error";
         }
@@ -186,24 +200,24 @@ def:pub ResultsView -> JsxElement {
             status = "error";
             return;
         }
-        await run_match();
+        await run_match(applied_query, sort_mode);
     }
 
     def on_search(e: any) -> None {
         e.preventDefault();
         applied_query = query.strip();
-        run_match();
+        run_match(query.strip(), sort_mode);
     }
 
     def on_sort(e: any) -> None {
         sort_mode = e.target.value;
-        run_match();
+        run_match(applied_query, e.target.value);
     }
 
     def clear_search -> None {
         query = "";
         applied_query = "";
-        run_match();
+        run_match("", sort_mode);
     }
 
     can with entry {

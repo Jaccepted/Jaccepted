@@ -19,6 +19,7 @@ glob SHOW_PER_BUCKET: int = 25;
 glob MIN_APPLICANTS: int = 50;
 glob SHORTLIST: dict[str, int] = {"reach": 3, "target": 4, "likely": 3};
 glob SHORTLIST_MAX: int = 4;
+glob BUCKET_NAMES: list[str] = ["reach", "target", "likely"];
 
 glob PRICE_KEYS: dict[str, str] = {
     "0-30000": "net_price_0_30k",
@@ -603,7 +604,8 @@ def fit_for(
     }
     limit = parse_num(profile.distance);
     w = weight_for(profile, "distance", profile.distance_importance);
-    if w and limit is not None and home is not None {
+    # A limit of 0 (from an old saved profile, or a direct API call) would divide by zero below.
+    if w and limit is not None and limit > 0 and home is not None {
         weights = weights + w;
         if miles is not None {
             if miles <= limit {
@@ -854,10 +856,20 @@ def match_profile(profile: Profile, query: str = "", sort: str = "fit") -> Match
     if profile.undecided != "yes" and len(named) > len(majors) {
         notes.append("Majors that are not on the suggested list are not used for matching yet.");
     }
-    matches = [item for item in passing_colleges(profile) if matches_query(item, query)];
+    passing = passing_colleges(profile);
+    # The shortlist is the best fits among everything that passes, so a search
+    # only shows which shortlisted colleges match it rather than picking a new shortlist.
+    picked: list[str] = [];
+    for name in BUCKET_NAMES {
+        picked = picked + [item.unitid for item in ranked(passing, name, "fit") if item.shortlist];
+    }
+    matches = [item for item in passing if matches_query(item, query)];
     reach = ranked(matches, "reach", sort);
     target = ranked(matches, "target", sort);
     likely = ranked(matches, "likely", sort);
+    for item in reach + target + likely {
+        item.shortlist = item.unitid in picked;
+    }
     return MatchResult(
         reach=reach,
         target=target,
