@@ -225,7 +225,7 @@ def CollegeBody(detail: CollegeDetail, profile: Profile) -> JsxElement {
 
             <section style={CARD} aria-labelledby="cost-title">
                 <h2 id="cost-title" style={SECTION_TITLE}>Cost</h2>
-                <Row label="Estimated net price per year" value={money_text(detail.net_price)} />
+                <Row label="Average net price per year (not your personal cost)" value={money_text(detail.net_price)} />
                 <Row label="Tuition, in-state" value={money_text(c["tuition_in_state"])} />
                 <Row label="Tuition, out-of-state" value={money_text(c["tuition_out_of_state"])} />
                 <Row label="Room and board" value={money_text(c["room_and_board"])} />
@@ -235,7 +235,7 @@ def CollegeBody(detail: CollegeDetail, profile: Profile) -> JsxElement {
                 <Row label="Net price, $75–110k" value={money_text(c["net_price_75_110k"])} />
                 <Row label="Net price, $110k and up" value={money_text(c["net_price_110k_plus"])} />
                 <p style={HINT}>
-                    Net price is the cost after grants (2022-23 data). Without an income bracket in your profile, this uses the college's overall average, or the mean of its bracket prices.
+                    Net price is the average cost after grants (2022-23 data), not a quote for you. Your own cost depends on your aid offer, residency and the year you enroll. Without an income bracket in your profile, this uses the college's overall average, or the mean of its bracket prices.
                 </p>
             </section>
 

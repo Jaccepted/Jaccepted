@@ -660,10 +660,10 @@ def fit_for(
             total = total + w * 0.5;
         } elif price <= budget {
             total = total + w;
-            reasons.append("About " + money(price) + " a year after grants, within your budget.");
+            reasons.append("Average net price is about " + money(price) + " a year, under your budget. Your own cost may differ.");
         } else {
             total = total + w * max(0.0, 1.0 - (price - budget) / max(budget, 1000.0));
-            reasons.append("About " + money(price) + " a year after grants, over your budget.");
+            reasons.append("Average net price is about " + money(price) + " a year, over your budget. Your own cost may differ.");
         }
     }
     w = weight_for(profile, "outcomes", profile.outcomes_importance);

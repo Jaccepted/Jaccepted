@@ -255,7 +255,7 @@ def:pub ResultsView -> JsxElement {
                                 <select style={TOOL_INPUT} value={sort_mode} aria-label="Sort colleges" onChange={on_sort}>
                                     <option value="fit">Best fit</option>
                                     <option value="admit">Lowest admit rate</option>
-                                    <option value="price">Lowest net price</option>
+                                    <option value="price">Lowest average net price</option>
                                     <option value="distance">Closest to home</option>
                                     <option value="name">Name (A to Z)</option>
                                 </select>
