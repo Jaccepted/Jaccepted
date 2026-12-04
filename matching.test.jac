@@ -397,3 +397,39 @@ test "a sparse profile no longer gets an alphabetical list" {
     assert [item.name for item in top] != sorted([item.name for item in top]);
     assert all(item.evidence <= 1 for item in top), "colleges with real score data come first";
 }
+
+test "places named in a message are read as regions and states" {
+    assert places_named("Find me schools in California or the Midwest") == [["Midwest"], ["CA"]];
+    assert sorted(places_named("colleges on the west coast, maybe new england")[0]) == ["Northeast", "West"];
+    assert places_named("West Virginia please") == [[], ["WV"]];
+    assert places_named("somewhere near Washington, D.C.") == [[], ["DC"]];
+    assert places_named("Build me a balanced starting list.") == [[], []];
+}
+
+test "a college's name is not read as a place the student asked for" {
+    assert places_named("more like the University of Michigan and Georgia Tech") == [[], []];
+    assert places_named("is Ohio State a reach for me?") == [[], []];
+}
+
+test "the starting list stays in a region named in the student's message" {
+    picks = starting_list(strong_profile(), 10, "Find me colleges in the Northeast");
+    assert picks;
+    assert all(REGION_OF[item.unitid] == "Northeast" for item in picks);
+    assert all(item.net_price is not None and item.net_price <= 25000 for item in picks);
+}
+
+test "the starting list stays in a state named in the student's message" {
+    picks = starting_list(strong_profile(), 10, "what about schools in Ohio?");
+    assert picks;
+    assert all(item.state == "OH" for item in picks);
+}
+
+test "the starting list is empty rather than wrong when nothing passes in the named place" {
+    impossible = Profile(gpa_unweighted="3.5", regions="Midwest", location_importance="must");
+    assert starting_list(impossible, 10, "schools in Hawaii") == [];
+}
+
+test "a message with no place gives the usual starting list" {
+    plain = [item.unitid for item in starting_list(strong_profile())];
+    assert [item.unitid for item in starting_list(strong_profile(), 10, "Build me a balanced starting list.")] == plain;
+}

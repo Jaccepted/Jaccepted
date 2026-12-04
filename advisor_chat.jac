@@ -307,9 +307,9 @@ def:pub AdvisorChat(compact: bool = False, autostart: bool = False, onSavedCount
 
     """Fetch the quick rule-based list in parallel with the advisor. Never blocks or fails the request.
     Returns the list so a failed advisor request can still show it."""
-    async def load_preview(profile: Profile, mine: int) -> list[CollegeMatch] {
+    async def load_preview(profile: Profile, mine: int, question: str) -> list[CollegeMatch] {
         try {
-            found = await starting_list(profile, 4 if compact else 10);
+            found = await starting_list(profile, 4 if compact else 10, question);
             if PREVIEW_RUN["current"] == mine and len(found) > 0 {
                 preview = found;
             }
@@ -357,7 +357,7 @@ def:pub AdvisorChat(compact: bool = False, autostart: bool = False, onSavedCount
             }
             # Only for a first list. Later requests refine a list the student already has.
             if first_list {
-                preview_task = load_preview(profile, mine);
+                preview_task = load_preview(profile, mine, question);
             }
             streamed: any = None;
             try {
