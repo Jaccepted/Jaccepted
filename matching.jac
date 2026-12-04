@@ -9,6 +9,7 @@ College tables load once from data/ when the server starts.
 """
 
 import json;
+import re;
 import math;
 import os;
 import from .majors { MAJORS }
@@ -758,6 +759,48 @@ def match_one(
 }
 
 glob STATE_CODES: list[str] = sorted({str(row["state"]).lower() for row in COLLEGES if row["state"]});
+glob REGION_OF: dict[str, str] = {str(row["unitid"]): str(row["region"] or "") for row in COLLEGES};
+
+# Words a student might use for a region, longest first so "west coast" wins over "west".
+glob REGION_WORDS: list[list[str]] = [
+    ["pacific northwest", "West"], ["new england", "Northeast"], ["west coast", "West"],
+    ["northeastern", "Northeast"], ["southeastern", "South"], ["midwestern", "Midwest"],
+    ["northeast", "Northeast"], ["northwest", "West"], ["southeast", "South"], ["southern", "South"],
+    ["midwest", "Midwest"], ["western", "West"], ["south", "South"], ["west", "West"]
+];
+
+glob STATE_ALIASES: dict[str, str] = {"washington dc": "DC", "washington d c": "DC"};
+
+"""Regions and two-letter states a student named in a message, as [regions, states].
+
+"Find schools in Ohio or the West" gives [["West"], ["OH"]]. A state that is part of a
+college's name ("University of Michigan", "Georgia Tech", "Ohio State") is not a place
+the student asked for, so it is skipped.
+"""
+def places_named(text: str) -> list[list[str]] {
+    rest = " " + re.sub(r"[^a-z]+", " ", text.lower()).strip() + " ";
+    states: list[str] = [];
+    names = list(STATE_ALIASES.keys()) + list(STATE_NAMES.keys());
+    names.sort(key=len, reverse=True);
+    for name in names {
+        pattern = r"(?<!\bof) " + name + r" (?!(state|tech|university|college|institute)\b)";
+        if re.search(pattern, rest) {
+            code = STATE_ALIASES.get(name, STATE_NAMES.get(name, ""));
+            if code and code not in states {
+                states.append(code);
+            }
+        }
+        # Drop the name either way, so "west virginia" is not also read as "the West".
+        rest = rest.replace(" " + name + " ", " | ");
+    }
+    regions: list[str] = [];
+    for pair in REGION_WORDS {
+        if " " + pair[0] + " " in rest and pair[1] not in regions {
+            regions.append(pair[1]);
+        }
+    }
+    return [regions, states];
+}
 
 """Whether a college matches a search of its name, city, or state abbreviation.
 
@@ -908,11 +951,25 @@ def balanced_picks(result: MatchResult, limit: int) -> list[CollegeMatch] {
 """A quick rule-based starting list, with no AI call.
 
 The advisor chat shows this while the AI works, so a student sees real
-matches within a second or two. It is the same shortlist as the Explore page
+matches within a second or two. question is the student's message: a region or
+state named in it narrows the list. It is the same shortlist as the Explore page
 (3 reach, 4 target, 3 likely at most), best fits first inside each bucket.
 """
-def:pub starting_list(profile: Profile, limit: int = 10) -> list[CollegeMatch] {
-    return balanced_picks(match_profile(profile), max(1, min(limit, 10)));
+def:pub starting_list(profile: Profile, limit: int = 10, question: str = "") -> list[CollegeMatch] {
+    size = max(1, min(limit, 10));
+    places = places_named(question);
+    if not places[0] and not places[1] {
+        return balanced_picks(match_profile(profile), size);
+    }
+    # The student named a place in their message ("schools in Ohio"). The saved
+    # profile does not know that yet, so keep the quick list inside it rather
+    # than showing colleges from anywhere while the advisor works.
+    nearby = [
+        item for item in passing_colleges(profile)
+        if REGION_OF.get(item.unitid, "") in places[0] or item.state.strip().upper() in places[1]
+    ];
+    result = MatchResult(reach=ranked(nearby, "reach", "fit"), target=ranked(nearby, "target", "fit"), likely=ranked(nearby, "likely", "fit"));
+    return balanced_picks(result, size);
 }
 
 glob DETAIL_FIELDS: list[str] = [
