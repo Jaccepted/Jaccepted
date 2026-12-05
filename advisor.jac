@@ -401,6 +401,7 @@ obj AdvisorChoice {
         fit: int,
         admit_rate: float | None = None,
         net_price: int | None = None,
+        website: str = "",
         why: str = "";
 }
 
@@ -465,6 +466,7 @@ def grounded(plan: AdvisorPlan, matches: list[CollegeMatch]) -> AdvisorResult {
             fit=item.fit,
             admit_rate=item.admit_rate,
             net_price=item.net_price,
+            website=item.website,
             why=clean_why(pick.why)
         ));
     }
@@ -558,7 +560,7 @@ def result_json(result: AdvisorResult) -> dict[str, any] {
     return {
         "ok": result.ok,
         "message": result.message,
-        "picks": [{"unitid": pick.unitid, "name": pick.name, "city": pick.city, "state": pick.state, "bucket": pick.bucket, "fit": pick.fit, "admit_rate": pick.admit_rate, "net_price": pick.net_price, "why": pick.why} for pick in result.picks],
+        "picks": [{"unitid": pick.unitid, "name": pick.name, "city": pick.city, "state": pick.state, "bucket": pick.bucket, "fit": pick.fit, "admit_rate": pick.admit_rate, "net_price": pick.net_price, "website": pick.website, "why": pick.why} for pick in result.picks],
         "steps": result.steps,
         "follow_ups": result.follow_ups,
         "weights": result.weights,

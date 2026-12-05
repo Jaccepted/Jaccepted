@@ -6,7 +6,7 @@ college the same way the results list does, and lays out the public data.
 
 import from "@jac/runtime" { Link, useParams }
 import from .matching { CollegeDetail, Profile, college_detail }
-import from .results { dollars }
+import from .results { college_site_href, dollars }
 import from .profile_data { profile_from }
 import from .list_store { refresh_intake, refresh_saved }
 import from .components.nav { TopNav }
@@ -22,6 +22,7 @@ import from .theme {
     HINT,
     LEDE,
     BACK_LINK,
+    LINK,
     PAGE,
     REASONS,
     SECTION_TITLE,
@@ -170,10 +171,7 @@ def CollegeBody(detail: CollegeDetail, profile: Profile) -> JsxElement {
     if c["open_admission"] {
         flags.append("Open admission");
     }
-    site = str(c["website"] or "");
-    if site and not site.startswith("http") {
-        site = "https://" + site;
-    }
+    site = college_site_href(str(c["website"] or ""));
     where = str(c["city"] or "") + ", " + str(c["state"] or "");
     if detail.miles is not None {
         where = where + " · " + grouped(int(detail.miles)) + " miles from home";
@@ -190,7 +188,7 @@ def CollegeBody(detail: CollegeDetail, profile: Profile) -> JsxElement {
                 {for flag in flags {
                     <span key={flag} style={BADGE}>{flag}</span>
                 }}
-                {site and <a style={BACK_LINK} href={site} target="_blank" rel="noreferrer">Visit website ↗</a>}
+                {site and <a style={BACK_LINK} href={site} target="_blank" rel="noreferrer">College website ↗</a>}
             </p>
             <p style={HINT}>Reach, Target and Likely are estimates from public data, not admission predictions.</p>
         </header>
@@ -221,6 +219,10 @@ def CollegeBody(detail: CollegeDetail, profile: Profile) -> JsxElement {
                 {cds["in_state_admit_rate"] is not None and <Row label="In-state admit rate" value={rate_text(cds["in_state_admit_rate"])} />}
                 {cds["out_of_state_admit_rate"] is not None and <Row label="Out-of-state admit rate" value={rate_text(cds["out_of_state_admit_rate"])} />}
                 <Row label="Application fee" value={money_text(c["application_fee"])} />
+                {site and <p style={HINT}>
+                    <a style={LINK} href={site} target="_blank" rel="noreferrer">College website ↗</a>
+                    {" — confirm deadlines and requirements on the school's site (IPEDS lists the college homepage, not always admissions)."}
+                </p>}
             </section>
 
             <section style={CARD} aria-labelledby="cost-title">

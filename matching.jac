@@ -934,6 +934,28 @@ glob DETAIL_CDS_FIELDS: list[str] = [
     "sat_composite_p75", "act_p25", "act_p75"
 ];
 
+"""Website URLs for saved colleges that were stored before website was kept on the list."""
+def:pub websites_for(unitids: list[str]) -> dict[str, str] {
+    wanted = {str(uid) for uid in unitids};
+    found: dict[str, str] = {};
+    if len(wanted) == 0 {
+        return found;
+    }
+    for row in COLLEGES {
+        unit = str(row["unitid"]);
+        if unit in wanted {
+            site = str(row["website"] or "");
+            if site {
+                found[unit] = site;
+            }
+        }
+        if len(found) == len(wanted) {
+            break;
+        }
+    }
+    return found;
+}
+
 """Details for one college, scored against the student's profile like the results list."""
 def:pub college_detail(unitid: str, profile: Profile) -> CollegeDetail {
     matches = [row for row in COLLEGES if str(row["unitid"]) == unitid];

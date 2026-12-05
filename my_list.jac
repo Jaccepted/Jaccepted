@@ -7,6 +7,8 @@ along with the list.
 
 import from "@jac/runtime" { Link }
 import from .list_store { balance_warning, refresh_intake, refresh_saved, store_saved }
+import from .matching { websites_for }
+import from .results { college_site_href }
 import from .essays { EssayIdea, EssayResult, essay_ideas }
 import from .components.nav { TopNav }
 import from .components.spinner { Spinner }
@@ -152,8 +154,17 @@ def item_with_app(item: any, app: any) -> dict[str, any] {
         "fit": item["fit"],
         "admit_rate": item["admit_rate"],
         "net_price": item["net_price"],
+        "website": item["website"] or "",
         "app": app
     };
+}
+
+"""External college homepage link when we have a website URL."""
+def SiteLink(website: str) -> JsxElement {
+    site = college_site_href(website);
+    <>
+        {site and <a style={LINK} href={site} target="_blank" rel="noreferrer">College website ↗</a>}
+    </>
 }
 
 def days_left(deadline: str) -> int {
@@ -219,6 +230,28 @@ def:pub MyList -> JsxElement {
 
     async def load -> None {
         items = await refresh_saved();
+        # Older saves may lack website; fill from college data and keep it on the list.
+        missing = [str(item["unitid"]) for item in items if not (item["website"] or "")];
+        if len(missing) > 0 {
+            sites = await websites_for(missing);
+            if len(sites) > 0 {
+                filled: list[dict[str, any]] = [];
+                changed = False;
+                for item in items {
+                    site = sites.get(str(item["unitid"]), "");
+                    if site and not (item["website"] or "") {
+                        filled.append(item | {"website": site});
+                        changed = True;
+                    } else {
+                        filled.append(item);
+                    }
+                }
+                items = filled;
+                if changed {
+                    store_saved(items);
+                }
+            }
+        }
         # Restores the profile after sign-in, so essay ideas know the student's majors.
         await refresh_intake();
         try {
@@ -372,6 +405,7 @@ def:pub MyList -> JsxElement {
                                     {item["city"] + ", " + item["state"] + " · " + label_for(PLANS, app_of(item)["plan"]) + " · "}
                                     <span style={{"color": "var(--danger)"} if app_of(item)["deadline"] and days_left(app_of(item)["deadline"]) < 0 and app_of(item)["status"] in ["not_started", "in_progress"] else {}}>{due_text(app_of(item)["deadline"])}</span>
                                     {" · " + str(len(app_of(item)["tasks"])) + "/" + str(len(TASKS)) + " done"}
+                                    {(item["website"] or "") and <>{" · "}<SiteLink website={str(item["website"] or "")} /></>}
                                 </div>
                             </div>
                             <label style={{"position": "absolute", "left": "-9999px"}} htmlFor={"status-" + item["unitid"]}>{"Status for " + item["name"]}</label>
@@ -396,6 +430,10 @@ def:pub MyList -> JsxElement {
                         </div>
                         {if open_id == item["unitid"] {
                             <div style={{"marginTop": "1rem", "display": "flex", "flexDirection": "column", "gap": "1rem", "animation": "jac-rise 0.2s ease-out"}}>
+                                {(item["website"] or "") and <p style={HINT | {"margin": "0"}}>
+                                    <SiteLink website={str(item["website"] or "")} />
+                                    {" — open the college site to confirm admissions deadlines and requirements."}
+                                </p>}
                                 <div style={{"display": "grid", "gridTemplateColumns": "repeat(auto-fit, minmax(12rem, 1fr))", "gap": "0.8rem"}}>
                                     <div>
                                         <label style={FIELD_LABEL} htmlFor={"plan-" + item["unitid"]}>Application plan</label>
