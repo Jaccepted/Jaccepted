@@ -10,6 +10,7 @@ import from .advisor { AdvisorChoice, AdvisorResult, ask_advisor }
 import from .matching { CollegeMatch, Profile, starting_list }
 import from .profile_data { profile_from }
 import from .list_store { refresh_intake, refresh_saved, store_intake, store_saved }
+import from .results { college_site_href }
 import from .components.spinner { Spinner }
 import from .components.logo { LogoMark }
 import from .theme {
@@ -92,11 +93,16 @@ def plural(count: int, word: str) -> str {
 }
 
 def PickRow(item: AdvisorChoice, saved: bool, onSave: Callable[[AdvisorChoice], None]) -> JsxElement {
+    site = college_site_href(item.website);
     <li style={PICK_ROW}>
         <div style={PICK_TEXT}>
             <span style={bucket_chip(item.bucket)}>{bucket_name(item.bucket)}</span>
             <Link style={PICK_NAME} to={"/college/" + item.unitid}>{item.name}</Link>
             <span style={{"color": "var(--muted)", "fontSize": "0.9rem"}}>{" · " + item.city + ", " + item.state}</span>
+            {site and <>
+                <span style={{"color": "var(--muted)", "fontSize": "0.9rem"}}>{" · "}</span>
+                <a style={LINK} href={site} target="_blank" rel="noreferrer">College website ↗</a>
+            </>}
             <p style={PICK_WHY}>{item.why}</p>
         </div>
         <button type="button" style={SAVED_BUTTON if saved else SAVE_BUTTON} aria-pressed={saved} onClick={lambda { onSave(item); }}>
@@ -107,11 +113,16 @@ def PickRow(item: AdvisorChoice, saved: bool, onSave: Callable[[AdvisorChoice], 
 
 """A rule-based match shown while the advisor works. It opens in a new tab so the request keeps running."""
 def PreviewRow(item: CollegeMatch, saved: bool, onSave: Callable[[CollegeMatch], None]) -> JsxElement {
+    site = college_site_href(item.website);
     <li style={PICK_ROW}>
         <div style={PICK_TEXT}>
             <span style={bucket_chip(item.bucket)}>{bucket_name(item.bucket)}</span>
             <a style={PICK_NAME} href={"/college/" + item.unitid} target="_blank" rel="noreferrer">{item.name}</a>
             <span style={{"color": "var(--muted)", "fontSize": "0.9rem"}}>{" · " + item.city + ", " + item.state}</span>
+            {site and <>
+                <span style={{"color": "var(--muted)", "fontSize": "0.9rem"}}>{" · "}</span>
+                <a style={LINK} href={site} target="_blank" rel="noreferrer">College website ↗</a>
+            </>}
             <p style={PICK_WHY}>{item.reasons[0] if len(item.reasons) > 0 else ""}</p>
         </div>
         <button type="button" style={SAVED_BUTTON if saved else SAVE_BUTTON} aria-pressed={saved} onClick={lambda { onSave(item); }}>
@@ -458,12 +469,12 @@ def:pub AdvisorChat(compact: bool = False, autostart: bool = False, onSavedCount
     }
 
     def toggle_save(item: AdvisorChoice) -> None {
-        toggle_college({"unitid": item.unitid, "name": item.name, "city": item.city, "state": item.state, "bucket": item.bucket, "fit": item.fit, "admit_rate": item.admit_rate, "net_price": item.net_price});
+        toggle_college({"unitid": item.unitid, "name": item.name, "city": item.city, "state": item.state, "bucket": item.bucket, "fit": item.fit, "admit_rate": item.admit_rate, "net_price": item.net_price, "website": item.website});
     }
 
     """Same as toggle_save, for a rule-based starting-list college."""
     def toggle_match(item: CollegeMatch) -> None {
-        toggle_college({"unitid": item.unitid, "name": item.name, "city": item.city, "state": item.state, "bucket": item.bucket, "fit": item.fit, "admit_rate": item.admit_rate, "net_price": item.net_price});
+        toggle_college({"unitid": item.unitid, "name": item.name, "city": item.city, "state": item.state, "bucket": item.bucket, "fit": item.fit, "admit_rate": item.admit_rate, "net_price": item.net_price, "website": item.website});
     }
 
     def start_over -> None {

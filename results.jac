@@ -55,17 +55,34 @@ def:pub dollars(amount: int) -> str {
     return "$" + digits + grouped;
 }
 
+"""Normalize a college website from IPEDS/Scorecard into an https URL, or ""."""
+def:pub college_site_href(website: str) -> str {
+    site = website.strip();
+    if not site {
+        return "";
+    }
+    if not site.startswith("http://") and not site.startswith("https://") {
+        return "https://" + site;
+    }
+    return site;
+}
+
 def ResultCard(
     item: CollegeMatch,
     saved: bool,
     onSave: Callable[[CollegeMatch], None],
     onDismiss: Callable[[CollegeMatch], None]
 ) -> JsxElement {
+    site = college_site_href(item.website);
     <li style={PICK_ROW}>
         <div style={PICK_TEXT}>
             <Link style={PICK_NAME} to={"/college/" + item.unitid}>{item.name}</Link>
             {item.shortlist and <span style={BADGE}>Shortlist</span>}
             <span style={{"color": "var(--muted)", "fontSize": "0.9rem"}}>{" · " + item.city + ", " + item.state}</span>
+            {site and <>
+                <span style={{"color": "var(--muted)", "fontSize": "0.9rem"}}>{" · "}</span>
+                <a style={LINK} href={site} target="_blank" rel="noreferrer">College website ↗</a>
+            </>}
             {len(item.reasons) > 0 and <p style={PICK_WHY}>{item.reasons[0]}</p>}
         </div>
         <button type="button" style={SAVED_BUTTON if saved else SAVE_BUTTON} aria-pressed={saved} onClick={lambda { onSave(item); }}>
@@ -130,7 +147,8 @@ def:pub ResultsView -> JsxElement {
                 "bucket": item.bucket,
                 "fit": item.fit,
                 "admit_rate": item.admit_rate,
-                "net_price": item.net_price
+                "net_price": item.net_price,
+                "website": item.website
             }];
         }
         store_saved(saved);
